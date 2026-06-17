@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Churn Triage — Churn Scoring API</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,560;9..144,650&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDF1EC;
+    --panel:#FFFFFF;
+    --ink:#1B2B22;
+    --ink-soft:#52645A;
+    --line:#CBD6CC;
+    --brand:#3E6657;
+    --brand-dark:#2C4A3F;
+    --brand-soft:#DCE6DF;
+    --low:#2F9E7E;
+    --med:#C98A2E;
+    --high:#BD4636;
+    --radius:14px;
+    --shadow: 0 1px 2px rgba(27,43,34,.06), 0 8px 24px rgba(27,43,34,.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  a{color:var(--brand-dark);}
+  .wrap{max-width:980px;margin:0 auto;padding:40px 24px 64px;}
+
+  /* ---------- Header ---------- */
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+  }
+  header h1{
+    font-family:'Fraunces', serif;
+    font-weight:650;
+    font-size:clamp(28px,4vw,38px);
+    margin:0 0 10px;
+    letter-spacing:-0.01em;
+  }
+  header p.sub{
+    margin:0 0 18px;
+    color:var(--ink-soft);
+    max-width:560px;
+    font-size:15px;
+  }
+  .status-row{display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink-soft);}
+  .dot{width:8px;height:8px;border-radius:50%;background:#9aa79e;flex:none;}
+  .dot.online{background:var(--low);}
+  .dot.offline{background:var(--high);}
+
+  /* ---------- Layout ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap:22px;
+    margin-top:30px;
+    align-items:start;
+  }
+  @media (max-width: 860px){
+    .grid{grid-template-columns:1fr;}
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 26px 24px;
+    box-shadow:var(--shadow);
+  }
+  .panel h2{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+
+  /* ---------- Presets ---------- */
+  .preset-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;}
+  .preset-btn{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.04em;
+    border:1px solid var(--line);
+    background:var(--brand-soft);
+    color:var(--brand-dark);
+    padding:7px 12px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .preset-btn:hover{background:#cfe0d6;}
+  .preset-btn:active{transform:translateY(1px);}
+
+  /* ---------- Form ---------- */
+  .field-full{margin-bottom:16px;}
+  label.flabel{display:block;font-size:13px;color:var(--ink);margin-bottom:5px;}
+  label.flabel .key{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    letter-spacing:.03em;
+    display:block;
+    margin-bottom:2px;
+  }
+  input[type="text"], input[type="number"]{
+    width:100%;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    padding:9px 11px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#FBFCFB;
+    color:var(--ink);
+  }
+  input:focus-visible{
+    outline:2px solid var(--brand);
+    outline-offset:1px;
+    border-color:var(--brand);
+  }
+  .field-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px 16px;
+    margin-bottom:20px;
+  }
+  @media (max-width:520px){ .field-grid{grid-template-columns:1fr;} }
+
+  .btn-primary{
+    width:100%;
+    background:var(--brand);
+    color:#fff;
+    border:none;
+    border-radius:9px;
+    padding:13px 16px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .btn-primary:hover{background:var(--brand-dark);}
+  .btn-primary:disabled{background:#9CAFA4;cursor:not-allowed;}
+
+  .form-error{
+    margin-top:12px;
+    padding:10px 12px;
+    border-left:3px solid var(--high);
+    background:#FBEFEC;
+    color:#7A3225;
+    font-size:13px;
+    border-radius:0 6px 6px 0;
+    display:none;
+  }
+  .form-error.show{display:block;}
+
+  /* ---------- Diagnosis panel ---------- */
+  .empty-state{
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:18px 0 6px;
+    max-width:320px;
+  }
+  .result{display:none;}
+  .result.show{display:block;animation:fadein .35s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:6px;}
+  .gauge-wrap svg{width:220px;height:auto;}
+  .readout{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:34px;
+    font-weight:600;
+    margin-top:-46px;
+    color:var(--ink);
+  }
+  .readout .pct{font-size:18px;color:var(--ink-soft);font-weight:500;}
+
+  .verdict-row{text-align:center;margin:4px 0 18px;}
+  .verdict{
+    font-family:'Fraunces', serif;
+    font-weight:650;
+    font-size:24px;
+    text-transform:capitalize;
+    margin:0;
+  }
+  .verdict.risk-low{color:var(--low);}
+  .verdict.risk-medium{color:var(--med);}
+  .verdict.risk-high{color:var(--high);}
+  .verdict-sub{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+
+  .divider{border:none;border-top:1px solid var(--line);margin:18px 0;}
+
+  .notes-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+  }
+  .notes-body{font-size:14px;color:var(--ink);}
+
+  details{margin-top:18px;}
+  summary{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  pre{
+    background:#F4F6F4;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px;
+    font-size:12px;
+    overflow-x:auto;
+    margin-top:8px;
+  }
+
+  .api-error{
+    border-left:3px solid var(--high);
+    background:#FBEFEC;
+    color:#7A3225;
+    padding:14px 14px;
+    border-radius:0 8px 8px 0;
+    font-size:13.5px;
+  }
+
+  footer{margin-top:36px;font-size:12.5px;color:var(--ink-soft);}
+  footer a{text-decoration:underline;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms !important; transition-duration:.001ms !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">Retention Diagnostic</p>
+    <h1>Customer Churn Triage</h1>
+    <p class="sub">Enter one customer's recent vitals and run a diagnosis. The reading tells the
+    retention team how urgently — and why — to reach out, before the customer goes quiet.</p>
+    <div class="status-row">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Checking model status…</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Vitals form -->
+    <section class="panel">
+      <h2>Customer Vitals</h2>
+
+      <div class="preset-row">
+        <button type="button" class="preset-btn" data-preset="dormant">Load dormant customer</button>
+        <button type="button" class="preset-btn" data-preset="engaged">Load engaged customer</button>
+      </div>
+
+      <form id="vitalsForm">
+        <div class="field-full">
+          <label class="flabel" for="customer_id"><span class="key">customer_id (optional)</span>Customer ID</label>
+          <input type="text" id="customer_id" data-key="customer_id" placeholder="CUST00123">
+        </div>
+
+        <div class="field-grid">
+          <div>
+            <label class="flabel" for="recency_days"><span class="key">recency_days</span>Days since last order</label>
+            <input type="number" id="recency_days" data-key="recency_days" min="0" max="3650" step="1" value="45" required>
+          </div>
+          <div>
+            <label class="flabel" for="frequency"><span class="key">frequency</span>Orders, last 180 days</label>
+            <input type="number" id="frequency" data-key="frequency" min="0" max="10000" step="1" value="6" required>
+          </div>
+          <div>
+            <label class="flabel" for="monetary"><span class="key">monetary</span>Spend (₹), last 180 days</label>
+            <input type="number" id="monetary" data-key="monetary" min="0" step="0.01" value="3200" required>
+          </div>
+          <div>
+            <label class="flabel" for="avg_order_value"><span class="key">avg_order_value</span>Average order value (₹)</label>
+            <input type="number" id="avg_order_value" data-key="avg_order_value" min="0" step="0.01" value="533" required>
+          </div>
+          <div>
+            <label class="flabel" for="ticket_count"><span class="key">ticket_count</span>Support tickets, last 90 days</label>
+            <input type="number" id="ticket_count" data-key="ticket_count" min="0" max="1000" step="1" value="1" required>
+          </div>
+          <div>
+            <label class="flabel" for="return_rate"><span class="key">return_rate</span>Return rate (0–1)</label>
+            <input type="number" id="return_rate" data-key="return_rate" min="0" max="1" step="0.01" value="0.17" required>
+          </div>
+          <div>
+            <label class="flabel" for="recent_sessions"><span class="key">recent_sessions</span>Sessions, last 30 days</label>
+            <input type="number" id="recent_sessions" data-key="recent_sessions" min="0" step="1" value="3" required>
+          </div>
+          <div>
+            <label class="flabel" for="total_orders"><span class="key">total_orders</span>Total orders</label>
+            <input type="number" id="total_orders" data-key="total_orders" min="0" step="1" value="6" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submitBtn">Run diagnosis</button>
+        <div class="form-error" id="formError"></div>
+      </form>
+    </section>
+
+    <!-- Diagnosis -->
+    <section class="panel">
+      <h2>Diagnosis</h2>
+
+      <div class="empty-state" id="emptyState">
+        No diagnosis yet. Enter this customer's vitals and run a diagnosis to see their churn risk.
+      </div>
+
+      <div class="result" id="result">
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 248 150" xmlns="http://www.w3.org/2000/svg">
+            <path d="M 20,120 A 100,100 0 0,1 89.1,24.9" fill="none" stroke="#2F9E7E" stroke-width="18"/>
+            <path d="M 89.1,24.9 A 100,100 0 0,1 178.8,39.1" fill="none" stroke="#C98A2E" stroke-width="18"/>
+            <path d="M 178.8,39.1 A 100,100 0 0,1 220,120" fill="none" stroke="#BD4636" stroke-width="18"/>
+
+            <line x1="20" y1="120" x2="8" y2="120" stroke="#52645A" stroke-width="1.5"/>
+            <line x1="89.1" y1="24.9" x2="85.4" y2="13.5" stroke="#52645A" stroke-width="1.5"/>
+            <line x1="178.8" y1="39.1" x2="185.9" y2="29.4" stroke="#52645A" stroke-width="1.5"/>
+            <line x1="220" y1="120" x2="232" y2="120" stroke="#52645A" stroke-width="1.5"/>
+
+            <text x="8" y="135" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#52645A">0</text>
+            <text x="85.4" y="8" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#52645A">40</text>
+            <text x="185.9" y="22" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#52645A">70</text>
+            <text x="232" y="135" text-anchor="middle" font-family="IBM Plex Mono" font-size="10" fill="#52645A">100</text>
+
+            <g id="needle" transform="rotate(0 120 120)">
+              <line x1="120" y1="120" x2="120" y2="32" stroke="#1B2B22" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="120" cy="120" r="7" fill="#1B2B22"/>
+            </g>
+          </svg>
+          <div class="readout"><span id="readoutValue">—</span><span class="pct" id="readoutLabel"></span></div>
+        </div>
+
+        <div class="verdict-row">
+          <p class="verdict" id="verdictWord">—</p>
+          <p class="verdict-sub" id="verdictSub"></p>
+        </div>
+
+        <hr class="divider">
+
+        <p class="notes-eyebrow">Clinical notes</p>
+        <p class="notes-body" id="notesBody"></p>
+
+        <details>
+          <summary>View raw API response</summary>
+          <pre id="rawJson"></pre>
+        </details>
+      </div>
+
+      <div class="api-error" id="apiError" style="display:none;"></div>
+    </section>
+
+  </div>
+
+  <footer>
+    Calls <code>POST /predict</code> on this same server. For request/response details, see
+    <a href="/docs">/docs</a>. Health status from <a href="/health">/health</a>.
+  </footer>
+
+</div>
+
+<script>
+  const PRESETS = {
+    dormant: { customer_id:"CUST_HIGH_001", recency_days:150, frequency:2, monetary:900, avg_order_value:450,
+               ticket_count:5, return_rate:0.50, recent_sessions:0, total_orders:2 },
+    engaged: { customer_id:"CUST_LOW_001", recency_days:3, frequency:22, monetary:16500, avg_order_value:750,
+               ticket_count:0, return_rate:0.0, recent_sessions:35, total_orders:22 }
+  };
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const data = PRESETS[btn.dataset.preset];
+      Object.entries(data).forEach(([key, val]) => {
+        const input = document.querySelector(`[data-key="${key}"]`);
+        if (input) input.value = val;
+      });
+    });
+  });
+
+  // ---- Health check ----
+  async function checkHealth(){
+    const dot = document.getElementById('statusDot');
+    const text = document.getElementById('statusText');
+    try{
+      const res = await fetch('/health');
+      const data = await res.json();
+      if (data.model_loaded){
+        dot.classList.add('online');
+        text.textContent = `Model online — threshold ${data.threshold}`;
+      } else {
+        dot.classList.add('offline');
+        text.textContent = 'Model not loaded — run train_model.py, then restart the API.';
+      }
+    } catch(e){
+      dot.classList.add('offline');
+      text.textContent = 'Could not reach the API. Is the server running?';
+    }
+  }
+  checkHealth();
+
+  // ---- Needle + readout tween ----
+  let currentDeg = 0;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+  function animateGauge(prob){
+    const targetDeg = prob * 180 - 90;
+    const needle = document.getElementById('needle');
+    const readoutValue = document.getElementById('readoutValue');
+    const duration = reduceMotion ? 0 : 700;
+    const fromDeg = currentDeg;
+    const fromVal = 0;
+    const start = performance.now();
+
+    function step(now){
+      const t = duration === 0 ? 1 : Math.min(1, (now - start) / duration);
+      const eased = easeOutCubic(t);
+      const deg = fromDeg + (targetDeg - fromDeg) * eased;
+      const val = fromVal + (prob * 100 - fromVal) * eased;
+      needle.setAttribute('transform', `rotate(${deg} 120 120)`);
+      readoutValue.textContent = val.toFixed(0);
+      if (t < 1) requestAnimationFrame(step);
+      else currentDeg = targetDeg;
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---- Form submit ----
+  const form = document.getElementById('vitalsForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const formError = document.getElementById('formError');
+  const apiError = document.getElementById('apiError');
+  const emptyState = document.getElementById('emptyState');
+  const resultEl = document.getElementById('result');
+
+  function showFormError(msg){
+    formError.textContent = msg;
+    formError.classList.add('show');
+  }
+  function clearFormError(){
+    formError.classList.remove('show');
+    formError.textContent = '';
+  }
+  function showApiError(msg){
+    apiError.style.display = 'block';
+    apiError.textContent = msg;
+    resultEl.classList.remove('show');
+    emptyState.style.display = 'none';
+  }
+  function clearApiError(){
+    apiError.style.display = 'none';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearFormError();
+    clearApiError();
+
+    const payload = {};
+    document.querySelectorAll('[data-key]').forEach(input => {
+      const key = input.dataset.key;
+      if (key === 'customer_id') {
+        if (input.value.trim() !== '') payload.customer_id = input.value.trim();
+      } else {
+        payload[key] = parseFloat(input.value);
+      }
+    });
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Scoring…';
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 422) {
+        const err = await res.json();
+        const first = err.detail && err.detail[0];
+        const field = first ? first.loc[first.loc.length - 1] : 'a field';
+        const msg = first ? first.msg : 'Invalid input.';
+        showFormError(`${field} needs a different value: ${msg}. Check the vitals and try again.`);
+        return;
+      }
+      if (res.status === 503) {
+        showApiError('The model is not loaded on the server. Run train_model.py, restart the API, and try again.');
+        return;
+      }
+      if (!res.ok) {
+        showApiError('Something went wrong scoring this customer. Check the server logs and try again.');
+        return;
+      }
+
+      const data = await res.json();
+
+      emptyState.style.display = 'none';
+      resultEl.classList.add('show');
+
+      animateGauge(data.churn_probability);
+      document.getElementById('readoutLabel').textContent = '%';
+
+      const verdict = document.getElementById('verdictWord');
+      verdict.textContent = data.risk_level + ' risk';
+      verdict.className = 'verdict risk-' + data.risk_level;
+
+      document.getElementById('verdictSub').textContent =
+        data.customer_id ? `Customer ${data.customer_id} · predicted class ${data.predicted_class}`
+                          : `Predicted class ${data.predicted_class}`;
+
+      document.getElementById('notesBody').textContent = data.risk_explanation;
+      document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+
+    } catch (err) {
+      showApiError('Could not reach the scoring service. Confirm the API is running at this address and try again.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Run diagnosis';
+    }
+  });
+</script>
+</body>
+</html>

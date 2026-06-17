@@ -1,0 +1,45 @@
+{
+  "train": {
+    "split": "train",
+    "roc_auc": 0.9702,
+    "pr_auc": 0.9636,
+    "f1": 0.9118,
+    "precision": 0.8834,
+    "recall": 0.9421,
+    "threshold": 0.45,
+    "n_samples": 1728,
+    "churn_rate": 0.4699
+  },
+  "validation": {
+    "split": "validation",
+    "roc_auc": 0.876,
+    "pr_auc": 0.8507,
+    "f1": 0.7987,
+    "precision": 0.7756,
+    "recall": 0.8231,
+    "threshold": 0.45,
+    "n_samples": 336,
+    "churn_rate": 0.4375
+  },
+  "test": {
+    "split": "test",
+    "roc_auc": 0.8378,
+    "pr_auc": 0.8049,
+    "f1": 0.7657,
+    "precision": 0.7363,
+    "recall": 0.7976,
+    "threshold": 0.45,
+    "n_samples": 336,
+    "churn_rate": 0.5
+  },
+  "feature_cols": [
+    "recency_days",
+    "frequency",
+    "monetary",
+    "avg_order_value",
+    "ticket_count",
+    "return_rate",
+    "recent_sessions",
+    "total_orders"
+  ]
+}
